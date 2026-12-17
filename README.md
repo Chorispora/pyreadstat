@@ -428,19 +428,25 @@ for df, meta in reader:
     # do some cool calculations here for the chunk
 ```
 
-For very large files it may be convienient to speed up the process by reading each chunks in parallel. For
-this purpose you can pass the argument multiprocess=True. This is a combination of read_file_in_chunks and
-read_file_multiprocessing. Here you can use the arguments row_offset and row_limit to start reading the
-file from an offest and stop after a row_offset+row_limit. 
+For very large files, pass `multiprocess=True` to read each chunk in parallel.
+Use the generator's `offset` and `limit` in both serial and parallel mode:
+`offset` skips rows, and `limit` caps how many rows are returned after that offset
+(`0` means no limit). Unlike a direct reader call, `read_file_in_chunks`
+ignores `row_offset` and `row_limit`; it sets them internally for each chunk.
 
 ```python
 import pyreadstat
-fpath = "path/to/file.sav"
-reader = pyreadstat.read_file_in_chunks(pyreadstat.read_sav, fpath, chunksize= 10000, multiprocess=True, num_processes=4)
 
-for df, meta in reader:
-    print(df) # df will contain 10000 rows except for the last one
-    # do some cool calculations here for the chunk
+if __name__ == "__main__":
+    reader = pyreadstat.read_file_in_chunks(
+        pyreadstat.read_sav, "path/to/file.sav",
+        chunksize=10_000, offset=2_000, limit=20_000,
+        multiprocess=True, num_processes=2,
+    )
+
+    # If enough rows are available, this yields two chunks of 10,000 rows.
+    for df, meta in reader:
+        print(df)
 ```
 
 **If using multiprocessing, please read the notes in the previous section regarding Xport, Por and some defective SAV files not
